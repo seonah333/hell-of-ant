@@ -684,6 +684,15 @@ main .wrap>.head{margin-top:16px}
 .brand{padding-block:8px;margin-block:-8px;position:relative;top:2px}
 @media (max-width:520px){.brand .logo{height:22px;transform:translateY(-4px)}}
 body:has(.scrim:not([hidden])) #addBtn.fab{display:none}
+/* 굿즈샵 바로가기: ADD EVENT 위, 크기 고정 */
+.fab-shop{position:fixed;z-index:15;right:calc(max(16px,env(safe-area-inset-right,0px)) + 2px);bottom:calc(18px + 52px + 12px + env(safe-area-inset-bottom,0px));
+  width:48px;height:48px;border-radius:999px;display:grid;place-items:center;color:var(--violet-2);text-decoration:none;
+  background:color-mix(in srgb,var(--bg) 88%,#fff);border:1px solid rgba(185,168,255,.35);box-shadow:0 10px 26px rgba(0,0,0,.5);transition:background .15s,border-color .15s}
+.fab-shop svg{width:22px;height:22px;display:block}
+.fab-shop:hover{background:color-mix(in srgb,var(--bg) 78%,#fff);border-color:var(--violet-2)}
+body:has(.scrim:not([hidden])) .fab-shop{display:none}
+.foot-site{padding-bottom:136px}
+@media (prefers-reduced-motion:reduce){.fab-shop{transition:none}}
 .foot-site{padding-bottom:76px}
 @media (prefers-reduced-motion:reduce){#addBtn.fab,#addBtn.fab .lbl{transition:none}}
 </style>
@@ -745,6 +754,7 @@ body:has(.scrim:not([hidden])) #addBtn.fab{display:none}
   </div>
 </main>
 
+<a class="fab-shop" id="shopBtn" href="https://marpple.shop/kr/hell_of_ant" target="_blank" rel="noopener" aria-label="개미지옥 굿즈샵 열기 (새 창)" title="굿즈샵"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a>
 <button class="fab" id="addBtn" type="button" aria-label="행사 제보하기"><svg class="plus" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v13M3.5 10h13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">ADD EVENT</span></button>
 
 <footer class="foot-site">
