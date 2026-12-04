@@ -936,6 +936,16 @@ html{scrollbar-color:var(--line-2) var(--bg)}
   .next .k{flex:none}
   .next .m{flex:1 1 0;min-width:0}
 }
+
+/* 여러 개일 때: 페이지 표시(1/3 ● ● ●) 폭만큼 '자세히 보기' 오른쪽 공간 확보 */
+.nextwrap.multi .next{padding-right:calc(20px + 32px + 18px * 2 + 24px)}
+.nextwrap.multi:has(.ndot:nth-of-type(3)) .next{padding-right:calc(20px + 32px + 18px * 3 + 24px)}
+.nextwrap.multi:has(.ndot:nth-of-type(4)) .next{padding-right:calc(20px + 32px + 18px * 4 + 24px)}
+.nextwrap.multi:has(.ndot:nth-of-type(5)) .next{padding-right:calc(20px + 32px + 18px * 5 + 24px)}
+.nextwrap.multi:has(.ndot:nth-of-type(6)) .next{padding-right:calc(20px + 32px + 18px * 6 + 24px)}
+.npager{gap:0;white-space:nowrap}
+.nnum{margin-right:6px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.nextwrap.multi .next,.nextwrap.multi:has(.ndot) .next{padding-right:14px}}
 </style>
 </head>
 <body>
