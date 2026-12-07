@@ -53,8 +53,7 @@ create policy rp_papers_update on public.rp_papers for update to authenticated
 
 create or replace function public.rp_slot_count(p_bg text) returns int
 language sql immutable as $$
-  select case p_bg when 'tree' then 10 when 'snow' then 9 when 'party' then 12
-                   when 'sock' then 11 when 'wreath' then 10 when 'snowman' then 11 else 10 end
+  select 10  -- 배경 6종 모두 한 장에 10자리
 $$;
 
 -- 개봉 전 보드: 장식·색·닉네임·자리만 (내용 없음)
@@ -144,3 +143,6 @@ grant execute on function public.rp_add_note(uuid, text, text, text, text, text,
 grant execute on function public.rp_open(uuid) to authenticated;
 grant execute on function public.rp_hide(uuid) to authenticated;
 grant execute on function public.rp_report(uuid) to authenticated;
+-- 테이블 권한 (RLS 정책이 실제 접근 범위를 제한함)
+grant select on public.rp_papers to anon, authenticated;
+grant insert, update on public.rp_papers to authenticated;
