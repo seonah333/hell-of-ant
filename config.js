@@ -10,6 +10,7 @@
 window.HOA_CONFIG = {
   supabaseUrl: "https://jvgzocehsohxaypzswsf.supabase.co",
   supabaseAnonKey: "sb_publishable_wa00URbqUO-BmxmIY-K5yA_173R8QqP",
+  kakaoJsKey: "6fc0a795cc530ac2725b91ff78ab44e9",
   instagram: "hoa__official",
   defaultPoster: "default-poster.png"
 };
