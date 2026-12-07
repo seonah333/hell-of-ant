@@ -1270,8 +1270,8 @@ body:has(.mv:not([hidden])) .fab,body:has(.mv:not([hidden])) .fab-shop{display:n
 </script>
 <!-- 크리스마스 롤링페이퍼 팝업 (12/31까지) -->
 <style>
-@font-face{font-family:Galmuri;src:url(rp/fonts/Galmuri11.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Galmuri;src:url(rp/fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Galmuri;src:url(Galmuri11.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Galmuri;src:url(Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
 .rpp{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.7);font-family:Galmuri,monospace;color:#fff}
 .rpp[hidden]{display:none}
 .rpp-box{position:relative;width:100%;max-width:346px;background:#0d1028;border:4px solid #fff;box-shadow:0 0 0 4px #0d1028,8px 8px 0 4px #d9343c}
@@ -1288,6 +1288,16 @@ body:has(.mv:not([hidden])) .fab,body:has(.mv:not([hidden])) .fab-shop{display:n
 .rpp-foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:2px dashed #3a4278}
 .rpp-foot button{border:0;background:none;color:#a9b4c8;font:13px Galmuri,monospace;cursor:pointer;padding:6px 0}
 .rpp-foot button:last-child{color:#fff}
+.rpp-fab{position:fixed;z-index:15;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + 52px + 10px + 52px + 10px + env(safe-area-inset-bottom,0px));width:52px;height:52px;padding:0;display:grid;place-items:center;border:2px solid #fff;border-radius:2px;background:#0d1028;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.45);transition:transform .15s}
+.rpp-fab[hidden]{display:none}
+.rpp-fab img{width:30px;image-rendering:pixelated}
+.rpp-fab::after{content:"";position:absolute;top:-5px;right:-5px;width:10px;height:10px;background:#d9343c;border:2px solid #fff}
+.rpp-fab .rpp-tip{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:6px 8px;background:#0d1028;border:2px solid #fff;color:#fff;font:12px Galmuri,monospace;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+@media (hover:hover){.rpp-fab:hover{transform:translateY(-2px)}.rpp-fab:hover .rpp-tip,.rpp-fab:focus-visible .rpp-tip{opacity:1}}
+.rpp-fab:active{transform:translateY(1px)}
+body:has(.scrim:not([hidden])) .rpp-fab,body:has(.mv:not([hidden])) .rpp-fab,body:has(.rpp:not([hidden])) .rpp-fab{display:none}
+.foot-site{padding-bottom:200px}
+@media (prefers-reduced-motion:reduce){.rpp-fab,.rpp-fab .rpp-tip{transition:none}}
 </style>
 <div class="rpp" id="rpPop" role="dialog" aria-modal="true" aria-labelledby="rpPopTitle" hidden>
   <div class="rpp-box">
@@ -1302,17 +1312,20 @@ body:has(.mv:not([hidden])) .fab,body:has(.mv:not([hidden])) .fab-shop{display:n
     </div>
   </div>
 </div>
-<script src="rp/pixel.js"></script>
+<button type="button" class="rpp-fab" id="rpFab" aria-label="크리스마스 롤링페이퍼 이벤트 열기" hidden><span class="rpp-tip">크리스마스 롤링페이퍼</span></button>
+<script src="pixel.js"></script>
 <script>
 (function rpPopup(){
   var CLOSE_AT=Date.parse('2027-01-01T00:00:00+09:00');if(Date.now()>=CLOSE_AT)return;
   var pop=document.getElementById('rpPop');if(!pop||!window.PX)return;
   var kst=function(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10)};
-  try{if(localStorage.getItem('hoa_rp_hide')===kst())return}catch(_){}
-  var P=window.PX,art=document.getElementById('rpPopArt');
+  var hiddenToday=false;try{hiddenToday=localStorage.getItem('hoa_rp_hide')===kst()}catch(_){}
+  var P=window.PX,art=document.getElementById('rpPopArt'),fab=document.getElementById('rpFab');
   var put=function(n,v,x,y,w){var i=document.createElement('img');i.src=P.img(n,v);i.alt='';i.style.cssText='left:'+x+'px;top:'+y+'px;width:'+w+'px';art.appendChild(i)};
   [[20,80],[96,20],[150,60],[210,14],[250,80],[300,36],[64,130]].forEach(function(p){put('flake',null,p[0],p[1],9)});
   put('moon',null,30,24,36);put('tree',null,112,40,104);put('gift','red',66,150,34);put('gift','gold',224,154,28);put('snowman','red',262,148,34);
+  var fi=document.createElement('img');fi.src=P.img('tree');fi.alt='';fab.insertBefore(fi,fab.firstChild);fab.hidden=false;
+  fab.addEventListener('click',function(){open()});
   var last=null;
   function open(){last=document.activeElement;pop.hidden=false;document.getElementById('rpPopGo').focus()}
   function close(today){pop.hidden=true;if(today){try{localStorage.setItem('hoa_rp_hide',kst())}catch(_){}}if(last&&last.focus)last.focus()}
@@ -1320,6 +1333,7 @@ body:has(.mv:not([hidden])) .fab,body:has(.mv:not([hidden])) .fab-shop{display:n
   document.addEventListener('keydown',function(e){if(!pop.hidden&&e.key==='Escape')close(false)});
   var mv=document.getElementById('moveScrim');
   function ready(){return !mv||mv.hidden}
+  if(hiddenToday)return;
   if(ready())setTimeout(open,400);
   else new MutationObserver(function(_,ob){if(ready()){ob.disconnect();setTimeout(open,300)}}).observe(mv,{attributes:true,attributeFilter:['hidden']});
 })();
