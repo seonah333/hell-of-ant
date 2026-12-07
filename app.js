@@ -630,11 +630,14 @@ async function loadCounts(){
 async function loadAttendance(){
   S.att=new Map();S.myAtt=new Set();
   if(!sb||!canSeeCrew()){render();return}
-  const {data,error}=await sb.from("attendance").select("event_id,user_id,created_at,members(nickname,avatar_url,instagram,genres)").limit(5000);
+  // 다른 회원 정보는 member_cards() 로 보일 4가지(닉네임·사진·인스타·장르)만 받는다(회원 표 직접 조회는 본인·운영진만)
+  const [{data,error},{data:cards}]=await Promise.all([sb.from("attendance").select("event_id,user_id,created_at").limit(5000),sb.rpc("member_cards")]);
   if(error){render();return}
+  const card=new Map((cards||[]).map(c=>[c.user_id,c]));
   for(const r of data){
-    if(!r.members)continue;
-    const a={user_id:r.user_id,created_at:r.created_at,m:r.members};
+    const m=card.get(r.user_id);
+    if(!m)continue;
+    const a={user_id:r.user_id,created_at:r.created_at,m};
     if(!S.att.has(r.event_id))S.att.set(r.event_id,[]);
     S.att.get(r.event_id).push(a);
     if(r.user_id===S.user?.id)S.myAtt.add(r.event_id);
