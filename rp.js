@@ -289,7 +289,7 @@ async function share() {
   const url = paperUrl(st.paper.id);
   try {
     const K = await loadKakao(); const link = { mobileWebUrl: url, webUrl: url };
-    K.Share.sendDefault({ objectType: 'feed', content: { title: st.paper.title + '에 한마디 남겨 주세요', description: '크리스마스 롤링페이퍼 · 12월 25일에 열려요', imageUrl: location.origin + '/og-image.png', link }, buttons: [{ title: '쪽지 남기러 가기', link }] });
+    K.Share.sendDefault({ objectType: 'feed', content: { title: st.paper.title + '에 한마디 남겨 주세요', description: '크리스마스 롤링페이퍼 · 12월 25일에 열려요', imageUrl: location.origin + '/rp-og.png', imageWidth: 1200, imageHeight: 630, link }, buttons: [{ title: '쪽지 남기러 가기', link }] });
   } catch (_) { await copyLink(); }
 }
 async function copyLink() {
