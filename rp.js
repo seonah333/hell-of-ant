@@ -88,9 +88,10 @@ function fitStages() {
   });
 }
 window.addEventListener('resize', fitStages);
+const ORN_MAX_TOP = 500 - 76; // 장면 높이 500 - (장식 40~48 + 간격 3 + 이름표 22 + 여유)
 function ornHTML(n, s, tap) {
   const sl = s.slots[n.slot]; if (!sl) return '';
-  const [cx, y] = sl;
+  const cx = sl[0], y = Math.min(sl[1], ORN_MAX_TOP); // 아래쪽 자리도 이름표가 장면 안에 다 보이게
   return `<button type="button" class="orn${n.mine ? ' mine' : ''}${tap ? ' tap' : ''}" ${tap ? `data-note="${esc(n.id)}"` : 'tabindex="-1" aria-disabled="true"'} style="left:${cx - 38}px;top:${y}px" aria-label="${esc(n.nick)}님의 장식">
     <img alt="" src="${P.img(n.deco, n.color)}"><b>${esc(n.nick)}</b></button>`;
 }
