@@ -6,10 +6,13 @@ const CFG = window.HOA_CONFIG || {};
 const sb = (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
 const OPEN_AT = Date.parse('2026-12-25T00:00:00+09:00');
 const CLOSE_AT = Date.parse('2027-01-01T00:00:00+09:00');
+const END_AT = Date.parse('2027-01-07T00:00:00+09:00'); // 이 시각부터 롤링페이퍼가 닫힘(서버도 막음)
+const NOTE_LIMIT = 5;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isOpen = () => Date.now() >= OPEN_AT;
 const isClosed = () => Date.now() >= CLOSE_AT;
+const isEnded = () => Date.now() >= END_AT;
 const dday = () => Math.max(0, Math.ceil((OPEN_AT - Date.now()) / 864e5));
 
 /* ── 배경 (화면설계서 R6와 같은 그림) ── */
@@ -63,7 +66,8 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (_) { retu
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
 function errMsg(e) {
   const m = String((e && (e.message || e.details)) || e);
-  if (/limit_3/.test(m)) return '한 롤링페이퍼에는 쪽지를 3개까지 남길 수 있어요';
+  if (/limit_\d/.test(m)) return '한 롤링페이퍼에는 쪽지를 ' + NOTE_LIMIT + '개까지 남길 수 있어요';
+  if (/ended/.test(m)) return '크리스마스 롤링페이퍼가 끝났어요';
   if (/own_paper/.test(m)) return '내 롤링페이퍼에는 쪽지를 남길 수 없어요';
   if (/closed/.test(m)) return '12월 31일로 마감됐어요';
   if (/login_required|JWT/.test(m)) return '카카오 로그인 후 다시 시도해 주세요';
@@ -84,9 +88,10 @@ function fitStages() {
   });
 }
 window.addEventListener('resize', fitStages);
+const ORN_MAX_TOP = 500 - 76; // 장면 높이 500 - (장식 40~48 + 간격 3 + 이름표 22 + 여유)
 function ornHTML(n, s, tap) {
   const sl = s.slots[n.slot]; if (!sl) return '';
-  const [cx, y] = sl;
+  const cx = sl[0], y = Math.min(sl[1], ORN_MAX_TOP); // 아래쪽 자리도 이름표가 장면 안에 다 보이게
   return `<button type="button" class="orn${n.mine ? ' mine' : ''}${tap ? ' tap' : ''}" ${tap ? `data-note="${esc(n.id)}"` : 'tabindex="-1" aria-disabled="true"'} style="left:${cx - 38}px;top:${y}px" aria-label="${esc(n.nick)}님의 장식">
     <img alt="" src="${P.img(n.deco, n.color)}"><b>${esc(n.nick)}</b></button>`;
 }
@@ -113,7 +118,7 @@ function viewCreate() {
     <div class="sec"><div class="lab">배경 고르기 <span>${esc(BG[st.bgPick].name)}</span></div>
       <div class="grid3" role="radiogroup" aria-label="배경">${S.map((s) => `<button type="button" class="pick" role="radio" aria-checked="${s.id === st.bgPick}" data-bg="${s.id}"><div class="bgthumb">${sceneHTML(s.id, '')}</div><span class="bgname">${esc(s.name)}</span></button>`).join('')}</div>
       <div class="hint">배경은 만든 뒤에도 바꿀 수 있어요</div></div>
-    <div class="sec banner">· 친구가 장식을 골라 쪽지를 달아 줘요<br>· 개봉 전에는 장식과 닉네임만 보여요<br>· 12월 25일 0시에 열리고 12월 31일 23:59에 마감돼요</div>
+    <div class="sec banner">· 친구가 장식을 골라 쪽지를 달아 줘요<br>· 개봉 전에는 장식과 닉네임만 보여요<br>· 12월 25일 0시에 열리고 12월 31일 23:59에 마감돼요<br>· 받은 쪽지는 1월 6일까지 볼 수 있어요 · 이미지로 저장할 수 있어요</div>
     <div class="sec"><button type="button" class="btn" data-act="create">만들고 링크 받기</button></div>`;
 }
 
@@ -129,9 +134,14 @@ function viewBoard() {
   else head = `<h1 class="h1">${esc(p.title)}</h1><p class="sub">쪽지 ${cnt}개 · ${isOpen() ? '주인에게 열렸어요' : '12월 25일에 열려요'}</p>`;
   const chip = isClosed() ? '<span class="chip" style="color:var(--muted)">마감</span>' : isOpen() ? '<span class="chip" style="color:#7bd389">OPEN</span>' : `<span class="chip" style="color:var(--gold)">D-${dday()}</span>`;
   let actions;
-  if (owner) {
+  if (owner && canRead) {
+    actions = `<div class="banner keep"><b>★ 받은 쪽지는 1월 6일까지 볼 수 있어요</b><br>1월 7일 0시부터는 롤링페이퍼가 닫혀서 다시 열 수 없어요. 잊지 말고 이미지로 저장해 두세요.</div>
+      <button type="button" class="btn green" data-act="save-all" ${st.opened.length ? '' : 'disabled'}>받은 쪽지 전체 이미지로 저장</button>
+      ${isClosed() ? '' : '<button type="button" class="btn kakao" data-act="share">카카오톡으로 링크 보내기</button>'}`;
+  } else if (owner) {
     actions = `<button type="button" class="btn kakao" data-act="share">카카오톡으로 링크 보내기</button>
-      <div class="row2"><button type="button" class="btn ghost" data-act="copy">링크 복사</button><button type="button" class="btn ghost" data-act="bg">배경 바꾸기</button></div>`;
+      <div class="row2"><button type="button" class="btn ghost" data-act="copy">링크 복사</button><button type="button" class="btn ghost" data-act="bg">배경 바꾸기</button></div>
+      <p class="hint" style="text-align:center;margin:0">받은 쪽지는 12월 25일부터 1월 6일까지 볼 수 있어요</p>`;
   } else if (isClosed()) {
     actions = `<div class="banner">12월 31일로 마감됐어요. 내년에 또 만나요!</div>`;
   } else {
@@ -161,6 +171,9 @@ function viewWrite() {
   const items = st.notes.filter((n) => n.page === st.page).map((n) => ornHTML(n, s, false)).join('') +
     s.slots.map(([cx, y], i) => taken.has(i) ? '' : `<button type="button" class="slot${d.page === st.page && d.slot === i ? ' on' : ''}" data-slot="${i}" style="left:${cx - 22}px;top:${y - 2}px" aria-label="${d.page === st.page && d.slot === i ? '고른 자리, 다시 누르면 취소' : '여기에 달기'}" aria-pressed="${d.page === st.page && d.slot === i}">${d.page === st.page && d.slot === i ? `<img alt="" src="${P.img(d.deco, d.color)}"><b>${esc(d.nick || st.nick || '익명')}</b>` : '<i aria-hidden="true"></i>'}</button>`).join('');
   return `<div class="top"><button type="button" class="btn ghost" style="width:40px;min-height:40px;padding:0;box-shadow:none" data-act="back" aria-label="뒤로">&lt;</button><span style="font-size:14px;font-weight:700;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.paper.title)}</span><span style="width:40px"></span></div>
+    <div class="sec"><label class="lab" for="rp-nick">보이는 이름</label>
+      <input id="rp-nick" class="field" maxlength="12" value="${esc(d.nick)}" placeholder="${esc(st.nick || '닉네임')}">
+      <div class="hint">카카오 닉네임이 기본으로 들어가요. 바꿔도 되고 그대로 둬도 돼요. 개봉 전에는 장식과 이 이름만 보여요.</div></div>
     <div class="sec"><div class="lab">미리보기</div>
       <div class="note p-${d.style}"><img alt="${esc(col.name + ' ' + deco.name)} 장식" src="${P.img(d.deco, d.color)}">
         <label for="rp-body" style="position:absolute;width:1px;height:1px;overflow:hidden">쪽지 내용</label>
@@ -173,13 +186,18 @@ function viewWrite() {
       <div class="grid6" role="radiogroup" aria-label="장식 색">${COLORS.map((c) => `<button type="button" class="pick sw" role="radio" aria-checked="${c.id === d.color}" aria-label="${esc(c.name)}" data-color="${c.id}"><i style="background:${c.hex}"></i></button>`).join('')}</div></div>
     <div class="sec"><div class="lab">쪽지지 <span>${esc(PAPERS.find((x) => x.id === d.style).name)}</span></div>
       <div class="grid4" role="radiogroup" aria-label="쪽지지">${PAPERS.map((x) => `<button type="button" class="pick paperbtn" role="radio" aria-checked="${x.id === d.style}" data-style="${x.id}"><i class="p-${x.id}"></i><span>${x.name}</span></button>`).join('')}</div></div>
-    <div class="sec"><label class="lab" for="rp-nick">보이는 이름</label>
-      <input id="rp-nick" class="field" maxlength="12" value="${esc(d.nick)}" placeholder="${esc(st.nick || '닉네임')}">
-      <div class="hint">카카오 닉네임이 기본으로 들어가요. 바꿔도 되고 그대로 둬도 돼요. 개봉 전에는 장식과 이 이름만 보여요.</div></div>
     <div class="sec"><div class="lab">달 자리 <span>${d.slot == null ? '+ 를 눌러 고르거나, 그냥 두면 빈자리에 달려요' : '여기에 달게요 ✓' + (total > 1 ? ' · ' + (d.page + 1) + '페이지' : '')}</span></div>
       <div class="stage">${sceneHTML(st.paper.bg, items)}</div>${pagerHTML(Math.max(total, 1))}</div>
     <div class="sec"><button type="button" class="btn" data-act="send">${st.user ? '장식 달고 쪽지 남기기' : '카카오 로그인하고 남기기'}</button>
-      <p class="hint" style="text-align:center">한 롤링페이퍼에 3개까지 남길 수 있어요</p></div>`;
+      <p class="hint" style="text-align:center">한 롤링페이퍼에 ${NOTE_LIMIT}개까지 남길 수 있어요</p></div>`;
+}
+
+function viewEnded() {
+  return `<div class="top"><a href="/" aria-label="캘린더로">&lt;</a><span class="chip" style="color:var(--muted)">END</span></div>
+    <div class="stage">${sceneHTML('snow', '')}</div>
+    <h1 class="h1" style="margin-top:20px">크리스마스 롤링페이퍼가<br>끝났어요</h1>
+    <p class="sub">함께해 줘서 고마워요. 내년 겨울에 또 만나요!</p>
+    <div class="sec"><a class="btn ghost" href="/">행사 캘린더로 가기</a></div>`;
 }
 
 function viewDone() {
@@ -195,7 +213,7 @@ function render() {
   if (!sb) { app.innerHTML = '<div class="empty">아직 서비스 설정이 끝나지 않았어요</div>'; return; }
   const v = st.view;
   app.innerHTML = v === 'create' ? viewCreate() : v === 'board' ? viewBoard() : v === 'bg' ? viewBg() : v === 'write' ? viewWrite() : v === 'done' ? viewDone()
-    : v === 'missing' ? '<div class="empty">롤링페이퍼를 찾을 수 없어요.<br><a href="' + location.pathname + '">내 롤링페이퍼 만들기</a></div>' : '<div class="empty">불러오는 중이에요…</div>';
+    : v === 'ended' ? viewEnded() : v === 'missing' ? '<div class="empty">롤링페이퍼를 찾을 수 없어요.<br><a href="' + location.pathname + '">내 롤링페이퍼 만들기</a></div>' : '<div class="empty">불러오는 중이에요…</div>';
   fitStages();
 }
 
@@ -205,7 +223,7 @@ function openNote(id) {
   m.innerHTML = `<div class="note p-${esc(n.paper_style)}"><img alt="" src="${P.img(n.deco, n.color)}">
     <button type="button" class="x" data-act="close" aria-label="닫기">X</button>
     <p>${esc(n.body)}</p><div class="from">From. ${esc(n.nick)}</div>
-    <div class="meta" style="margin-top:12px;padding-top:10px;border-top:2px dashed rgba(0,0,0,.2)"><button type="button" data-act="hide" data-id="${esc(n.id)}" style="border:0;background:none;cursor:pointer;opacity:.7">숨기기</button><span style="opacity:.6">${st.opened.indexOf(n) + 1} / ${st.opened.length}</span></div></div>`;
+    <div class="meta" style="margin-top:12px;padding-top:10px;border-top:2px dashed rgba(0,0,0,.2)"><button type="button" data-act="hide" data-id="${esc(n.id)}" style="border:0;background:none;cursor:pointer;opacity:.7">숨기기</button><span style="opacity:.6">${st.opened.indexOf(n) + 1} / ${st.opened.length}</span><button type="button" data-act="save-one" data-id="${esc(n.id)}" style="border:0;background:none;cursor:pointer;font-weight:700;text-decoration:underline">이 쪽지 저장</button></div></div>`;
   m.hidden = false; m.querySelector('[data-act=close]').focus();
 }
 
@@ -252,6 +270,8 @@ async function onClick(e) {
     else if (act === 'back') { st.view = 'board'; st.page = 0; render(); }
     else if (act === 'send') await send(t);
     else if (act === 'close') $('modal').hidden = true;
+    else if (act === 'save-all') { t.disabled = true; try { await saveImages(st.opened); } finally { t.disabled = false; } }
+    else if (act === 'save-one') { const n = (st.opened || []).find((x) => x.id === t.dataset.id); if (n) await saveImages([n]); }
     else if (act === 'hide') { await api.hide(t.dataset.id); $('modal').hidden = true; st.notes = st.notes.filter((n) => n.id !== t.dataset.id); st.opened = (st.opened || []).filter((n) => n.id !== t.dataset.id); render(); toast('쪽지를 숨겼어요'); }
   } catch (err) { t.disabled = false; toast(errMsg(err)); }
 }
@@ -272,6 +292,94 @@ async function send(btn) {
   st.draft = { tab: 'orn', deco: 'heart', color: 'red', style: 'cream', body: '', nick: '', page: null, slot: null };
   ss.del(DRAFT_KEY); st.view = 'done'; render(); window.scrollTo(0, 0);
 }
+/* ── 이미지로 저장 ── */
+const PAPER_LOOK = {
+  cream: { fill: '#fff8e7', line: '#ead7b5', ink: '#2a1d12', in: '#ffffff', out: '#d9343c' },
+  check: { fill: '#ffffff', chk: '#ffe0e0', ink: '#5a1218', in: '#d9343c', out: '#ffffff' },
+  snow: { fill: '#dbe9ff', dot: '#ffffff', ink: '#16244d', in: '#ffffff', out: '#3b7be0' },
+  letter: { fill: '#f6edd6', ink: '#2a1d12', stripe: ['#d9343c', '#ffffff', '#3b7be0', '#ffffff'] }
+};
+const IMG_W = 1080, PAD = 60, CARD_W = IMG_W - PAD * 2, MAX_H = 12000;
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function wrapLines(ctx, text, maxW) {
+  const out = [];
+  String(text).split('\n').forEach((para) => {
+    let line = '';
+    for (const ch of Array.from(para)) {
+      const next = line + ch;
+      if (ctx.measureText(next).width > maxW && line) {
+        const sp = line.lastIndexOf(' ');
+        if (ch !== ' ' && sp > 0 && sp > line.length - 8) { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; }
+        else { out.push(line); line = ch === ' ' ? '' : ch; }
+      } else line = next;
+    }
+    out.push(line);
+  });
+  return out;
+}
+function cardHeight(ctx, n) {
+  ctx.font = '400 34px Galmuri, monospace';
+  return 96 + wrapLines(ctx, n.body, CARD_W - 96).length * 56 + 90;
+}
+function drawCard(ctx, n, y, h, sprite) {
+  const L = PAPER_LOOK[n.paper_style] || PAPER_LOOK.cream, x = PAD;
+  if (L.stripe) {
+    for (let i = 0, k = 0; i < CARD_W + h; i += 12, k++) { ctx.fillStyle = L.stripe[k % 4]; ctx.save(); ctx.beginPath(); ctx.rect(x, y, CARD_W, h); ctx.clip(); ctx.beginPath(); ctx.moveTo(x + i, y); ctx.lineTo(x + i + 12, y); ctx.lineTo(x + i + 12 - h, y + h); ctx.lineTo(x + i - h, y + h); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = L.fill; ctx.fillRect(x + 12, y + 12, CARD_W - 24, h - 24);
+  } else {
+    ctx.fillStyle = L.out; ctx.fillRect(x - 6, y - 6, CARD_W + 12, h + 12);
+    ctx.fillStyle = L.in; ctx.fillRect(x, y, CARD_W, h);
+    ctx.fillStyle = L.fill; ctx.fillRect(x + 8, y + 8, CARD_W - 16, h - 16);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 8, y + 8, CARD_W - 16, h - 16); ctx.clip();
+    if (L.line) { ctx.fillStyle = L.line; for (let ly = y + 8 + 55; ly < y + h - 8; ly += 56) ctx.fillRect(x + 8, ly, CARD_W - 16, 2); }
+    if (L.chk) { ctx.fillStyle = L.chk; for (let cy = y + 8, r = 0; cy < y + h; cy += 32, r++) for (let cx = x + 8 + (r % 2) * 32; cx < x + CARD_W; cx += 64) ctx.fillRect(cx, cy, 32, 32); }
+    if (L.dot) { ctx.fillStyle = L.dot; for (let cy = y + 22; cy < y + h; cy += 28) for (let cx = x + 22; cx < x + CARD_W; cx += 28) ctx.fillRect(cx - 3, cy - 3, 6, 6); }
+    ctx.restore();
+  }
+  if (sprite) ctx.drawImage(sprite, x + CARD_W - 150, y - 46, 112, 112 * (sprite.naturalHeight / sprite.naturalWidth || 1));
+  ctx.fillStyle = L.ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.font = '400 34px Galmuri, monospace';
+  wrapLines(ctx, n.body, CARD_W - 96).forEach((ln, i) => ctx.fillText(ln, x + 48, y + 112 + i * 56));
+  ctx.font = '700 32px Galmuri, monospace'; ctx.textAlign = 'right';
+  ctx.fillText('From. ' + n.nick, x + CARD_W - 48, y + h - 40);
+  ctx.textAlign = 'left';
+}
+async function buildImages(notes) {
+  await Promise.all([document.fonts.load('400 34px Galmuri'), document.fonts.load('700 52px Galmuri')]).catch(() => {});
+  const sprites = await Promise.all(notes.map((n) => loadImg(P.img(n.deco, n.color)).catch(() => null)));
+  const probe = document.createElement('canvas').getContext('2d');
+  const hs = notes.map((n) => cardHeight(probe, n));
+  const HEAD = 250, FOOT = 110, GAP = 80;
+  const pages = []; let cur = [], h = HEAD + FOOT;
+  notes.forEach((n, i) => { const add = hs[i] + GAP; if (cur.length && h + add > MAX_H) { pages.push(cur); cur = []; h = HEAD + FOOT; } cur.push(i); h += add; });
+  if (cur.length) pages.push(cur);
+  return pages.map((idx, pi) => {
+    const H = HEAD + FOOT + idx.reduce((a, i) => a + hs[i] + GAP, 0);
+    const c = document.createElement('canvas'); c.width = IMG_W; c.height = H;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0d1028'; ctx.fillRect(0, 0, IMG_W, H);
+    ctx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { const fx = (k * 263) % IMG_W, fy = (k * 157) % H; ctx.fillRect(fx, fy, 6, 6); }
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffd23f'; ctx.font = '400 28px Galmuri, monospace'; ctx.fillText('★ MERRY CHRISTMAS ★', IMG_W / 2, 90);
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 52px Galmuri, monospace'; ctx.fillText(st.paper ? st.paper.title : '크리스마스 롤링페이퍼', IMG_W / 2, 160);
+    ctx.fillStyle = '#cfd9e8'; ctx.font = '400 26px Galmuri, monospace';
+    ctx.fillText('받은 쪽지 ' + notes.length + '개' + (pages.length > 1 ? ' · ' + (pi + 1) + '/' + pages.length : ''), IMG_W / 2, 206);
+    let y = HEAD; idx.forEach((i) => { drawCard(ctx, notes[i], y + 20, hs[i], sprites[i]); y += hs[i] + GAP; });
+    ctx.textAlign = 'center'; ctx.fillStyle = '#a9b4c8'; ctx.font = '400 24px Galmuri, monospace'; ctx.fillText('HELL OF ANT · 2026 크리스마스 롤링페이퍼', IMG_W / 2, H - 48);
+    return c.toDataURL('image/png');
+  });
+}
+async function saveImages(notes) {
+  if (!notes || !notes.length) return;
+  toast('이미지를 만들고 있어요…');
+  let urls; try { urls = await buildImages(notes); } catch (_) { toast('이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요'); return; }
+  const m = $('modal'), base = (st.paper ? st.paper.title : 'rolling-paper').replace(/[\\/:*?"<>|\s]+/g, '_');
+  m.innerHTML = `<div class="saver"><button type="button" class="x" data-act="close" aria-label="닫기">X</button>
+    <div class="lab" style="justify-content:center">이미지로 저장</div>
+    <p class="hint" style="margin:0 0 12px;text-align:center">버튼이 안 되면 이미지를 길게 눌러 저장해 주세요</p>
+    ${urls.map((u, i) => `<img src="${u}" alt="받은 쪽지 이미지 ${i + 1}"><a class="btn green" download="${esc(base)}${urls.length > 1 ? '_' + (i + 1) : ''}.png" href="${u}">${urls.length > 1 ? (i + 1) + '번 이미지 ' : ''}저장하기</a>`).join('')}</div>`;
+  m.hidden = false; m.querySelector('[data-act=close]').focus();
+}
+
 let kakaoReady = null;
 function loadKakao() {
   const key = typeof CFG.kakaoJsKey === 'string' ? CFG.kakaoJsKey.trim() : '';
@@ -304,6 +412,7 @@ async function boot() {
   document.addEventListener('input', onInput);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) $('modal').hidden = true; });
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').hidden = true; });
+  if (isEnded()) { st.view = 'ended'; render(); return; }
   try {
     st.user = await api.session();
     if (st.user) {
