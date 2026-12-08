@@ -197,7 +197,10 @@ function viewWrite() {
         <p class="hint" style="text-align:center;margin:0">한 롤링페이퍼에 ${NOTE_LIMIT}개까지 남길 수 있어요</p></div></div>`;
   }
   return `<div class="top"><button type="button" class="back" data-act="back" aria-label="뒤로">&lt;</button>${title}<span class="chip" style="color:var(--gold)">1/2</span></div>
-    <div class="sec" style="margin-top:6px"><div class="lab">쪽지 쓰기</div>
+    <div class="sec" style="margin-top:6px"><label class="lab" for="rp-nick">보이는 이름</label>
+      <input id="rp-nick" class="field" maxlength="12" value="${esc(d.nick)}" placeholder="${esc(st.nick || '닉네임')}">
+      <div class="hint">카카오 닉네임이 기본으로 들어가요. 바꿔도 되고 그대로 둬도 돼요. 개봉 전에는 장식과 이 이름만 보여요.</div></div>
+    <div class="sec"><div class="lab">쪽지 쓰기</div>
       <div class="note p-${d.style}"><img alt="${esc(col.name + ' ' + deco.name)} 장식" src="${P.img(d.deco, d.color)}">
         <label for="rp-body" style="position:absolute;width:1px;height:1px;overflow:hidden">쪽지 내용</label>
         <textarea id="rp-body" maxlength="200" placeholder="한마디 남겨 주세요">${esc(d.body)}</textarea>
@@ -209,9 +212,6 @@ function viewWrite() {
       <div class="grid6" role="radiogroup" aria-label="장식 색">${COLORS.map((c) => `<button type="button" class="pick sw" role="radio" aria-checked="${c.id === d.color}" aria-label="${esc(c.name)}" data-color="${c.id}"><i style="background:${c.hex}"></i></button>`).join('')}</div></div>
     <div class="sec"><div class="lab">쪽지지 <span>${esc(PAPERS.find((x) => x.id === d.style).name)}</span></div>
       <div class="grid4" role="radiogroup" aria-label="쪽지지">${PAPERS.map((x) => `<button type="button" class="pick paperbtn" role="radio" aria-checked="${x.id === d.style}" data-style="${x.id}"><i class="p-${x.id}"></i><span>${x.name}</span></button>`).join('')}</div></div>
-    <div class="sec"><label class="lab" for="rp-nick">보이는 이름</label>
-      <input id="rp-nick" class="field" maxlength="12" value="${esc(d.nick)}" placeholder="${esc(st.nick || '닉네임')}">
-      <div class="hint">카카오 닉네임이 기본으로 들어가요. 바꿔도 되고 그대로 둬도 돼요. 개봉 전에는 장식과 이 이름만 보여요.</div></div>
     <div class="sec wnext"><button type="button" class="btn" data-act="wnext">다음 · 달 자리 고르기</button></div>`;
 }
 
