@@ -103,6 +103,9 @@ button{font:inherit;color:inherit}
 .toast[hidden]{display:none}
 .empty{padding:40px 0;text-align:center;color:var(--sub);font-size:13px;line-height:1.8}
 .banner{border:3px dashed var(--gold);padding:12px 14px;font-size:12px;line-height:1.7;color:var(--sub)}
+.saver{position:relative;width:100%;max-width:380px;max-height:86vh;overflow:auto;padding:52px 16px 16px;background:var(--panel);border:4px solid #fff;box-shadow:0 0 0 4px var(--bg),8px 8px 0 4px var(--green)}
+.saver img{display:block;width:100%;image-rendering:auto;border:2px solid var(--line);margin-bottom:10px}
+.saver .btn{margin-bottom:16px}
 .llist{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
 .litem{display:flex;align-items:center;gap:12px;padding:10px;border:3px solid var(--line);background:var(--panel);color:#fff;text-decoration:none}
 .litem:hover,.litem:focus-visible{border-color:#fff}
@@ -173,6 +176,6 @@ body:has(.is-screen) .toast{bottom:auto;top:calc(60px + env(safe-area-inset-top,
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="pixel.js"></script>
-<script src="rp.js?v=13"></script>
+<script src="rp.js?v=14"></script>
 </body>
 </html>
